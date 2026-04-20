@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-TW" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&amp;family=JetBrains+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    html, body { height: 100%; margin: 0; font-family: 'Noto Sans TC', sans-serif; }
+    .app-wrapper { height: 100%; width: 100%; overflow: auto; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse-soft { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    .fade-up { animation: fadeUp 0.5s ease forwards; }
+    .fade-up-d1 { animation-delay: 0.08s; opacity: 0; }
+    .fade-up-d2 { animation-delay: 0.16s; opacity: 0; }
+    .fade-up-d3 { animation-delay: 0.24s; opacity: 0; }
+    .fade-up-d4 { animation-delay: 0.32s; opacity: 0; }
+    .fade-up-d5 { animation-delay: 0.4s; opacity: 0; }
+    .progress-bar { transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+    .subject-row { transition: background 0.2s; }
+    .subject-row:hover { background: rgba(59, 130, 246, 0.08); }
+    .clock-digit { font-family: 'JetBrains Mono', monospace; }
+    .colon-blink { animation: pulse-soft 1s ease-in-out infinite; }
+    .subject-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: '#f8f9fa',
+            surface: '#ffffff',
+            accent: '#3b82f6',
+            accentSoft: '#2563eb',
+            textMain: '#1f2937',
+          }
+        }
+      }
+    }
+  </script>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div class="app-wrapper bg-bg text-textMain p-4 md:p-6 lg:p-8" id="app"><!-- Header -->
+   <header class="fade-up mb-5">
+    <div class="flex items-center gap-3 mb-1">
+     <div class="w-2 h-8 rounded-full bg-accent"></div>
+     <h1 class="text-2xl md:text-3xl font-black tracking-tight cursor-pointer hover:opacity-70 transition" id="main-title" onclick="openTitleEditor()" title="點擊編輯標題">706 第一次段考 儀表板</h1>
+    </div>
+    <div class="ml-5 pl-1 text-sm text-textMain/40" id="date-display"></div>
+   </header><!-- Title Editor Modal -->
+   <div id="title-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(0,0,0,0.7)">
+    <div class="bg-surface rounded-2xl p-6 w-full max-w-lg border border-white/10">
+     <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">編輯標題</h3><button onclick="closeTitleEditor()" class="text-textMain/40 hover:text-textMain"><i data-lucide="x" class="w-5 h-5"></i></button>
+     </div>
+     <div class="space-y-4">
+      <div><label class="block text-sm font-medium text-textMain/80 mb-2">班級名稱</label> <input id="title-class" type="text" class="w-full bg-bg border border-gray-300 rounded-lg px-3 py-2 text-base font-bold text-textMain focus:border-accent outline-none">
+      </div>
+      <div><label class="block text-sm font-medium text-textMain/80 mb-2">段考名稱</label> <input id="title-exam" type="text" class="w-full bg-bg border border-gray-300 rounded-lg px-3 py-2 text-base font-bold text-textMain focus:border-accent outline-none">
+      </div>
+      <div><label class="block text-sm font-medium text-textMain/80 mb-2">標題後綴</label> <input id="title-prefix" type="text" class="w-full bg-bg border border-gray-300 rounded-lg px-3 py-2 text-base font-bold text-textMain focus:border-accent outline-none">
+      </div>
+     </div>
+     <div class="flex gap-2 mt-4"><button onclick="saveTitle()" class="flex-1 bg-accent text-white py-2 rounded-xl hover:bg-accentSoft transition font-medium text-sm">儲存</button>
+     </div>
+    </div>
+   </div><!-- Main Content -->
+   <div class="flex flex-col lg:flex-row gap-5 mb-5"><!-- Schedule -->
+    <section class="fade-up fade-up-d1 lg:w-[58%] bg-surface rounded-2xl p-6 border border-gray-200 shadow-sm">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="font-bold text-xl flex items-center gap-2 text-textMain"><i data-lucide="calendar-clock" class="w-6 h-6 text-accent"></i>段考時間表</h2><button onclick="openSubjectEditor()" class="text-xs bg-accent/15 text-accent px-3 py-1.5 rounded-lg hover:bg-accent/25 transition font-medium flex items-center gap-1"><i data-lucide="settings-2" class="w-3.5 h-3.5"></i>自訂科目</button>
+     </div>
+     <div id="schedule-list" class="space-y-2"></div>
+    </section><!-- Right Column -->
+    <div class="lg:w-[42%] flex flex-col gap-5"><!-- Rules -->
+     <section class="fade-up fade-up-d2 bg-surface rounded-2xl p-6 border border-gray-200 shadow-sm flex-1">
+      <div class="flex items-center justify-between mb-4">
+       <h2 class="font-bold text-xl flex items-center gap-2 text-textMain"><i data-lucide="shield-check" class="w-6 h-6 text-accent"></i>考試規則</h2><button onclick="openRulesEditor()" class="text-xs bg-accent/15 text-accent px-3 py-1.5 rounded-lg hover:bg-accent/25 transition font-medium flex items-center gap-1"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i>編輯</button>
+      </div>
+      <ol id="rules-list" class="space-y-3 text-base text-textMain/90 list-decimal list-inside leading-relaxed"></ol>
+     </section><!-- Attendance -->
+     <section class="fade-up fade-up-d3 bg-surface rounded-2xl p-6 border border-gray-200 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+       <h2 class="font-bold text-xl flex items-center gap-2 text-textMain"><i data-lucide="users" class="w-6 h-6 text-accent"></i>出席狀況</h2><button onclick="openAttendanceEditor()" class="text-xs bg-accent/15 text-accent px-3 py-1.5 rounded-lg hover:bg-accent/25 transition font-medium flex items-center gap-1"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i>編輯</button>
+      </div>
+      <div class="grid grid-cols-3 gap-3 mb-3">
+       <div class="bg-bg rounded-xl p-3 text-center border border-gray-200">
+        <div class="text-xs text-textMain/60 mb-1 font-medium">
+         應到
+        </div>
+        <div class="text-3xl font-black text-accent" id="att-total">
+         30
+        </div>
+       </div>
+       <div class="bg-bg rounded-xl p-3 text-center border border-gray-200">
+        <div class="text-xs text-textMain/60 mb-1 font-medium">
+         實到
+        </div>
+        <div class="text-3xl font-black text-emerald-500" id="att-present">
+         28
+        </div>
+       </div>
+       <div class="bg-bg rounded-xl p-3 text-center border border-gray-200">
+        <div class="text-xs text-textMain/60 mb-1 font-medium">
+         缺席
+        </div>
+        <div class="text-3xl font-black text-rose-500" id="att-absent">
+         2
+        </div>
+       </div>
+      </div>
+      <div class="bg-bg rounded-xl p-4 border border-gray-200" id="other-room-section">
+       <div class="text-xs text-textMain/60 mb-2 flex items-center gap-1 font-medium">
+        <i data-lucide="map-pin" class="w-4 h-4"></i>另闢考場
+       </div>
+       <div class="text-base font-semibold text-textMain" id="other-room-display">
+        座號：5, 12
+       </div>
+      </div>
+     </section>
+    </div>
+   </div><!-- Clock -->
+   <section class="fade-up fade-up-d4 bg-surface rounded-2xl p-6 border border-gray-200 shadow-sm flex flex-col md:flex-row gap-6 items-center">
+    <div class="md:w-[60%] flex items-center justify-center">
+     <div class="clock-digit text-6xl md:text-9xl font-black tracking-wider"><span id="clock-h" class="text-accent">00</span><span class="colon-blink text-accent/50">:</span><span id="clock-m" class="text-textMain">00</span><span class="colon-blink text-accent/50">:</span><span id="clock-s" class="text-textMain/50 text-5xl md:text-7xl">00</span>
+     </div>
+    </div>
+    <div class="md:w-[40%] text-center md:text-left">
+     <div class="text-sm text-textMain/60 mb-2 font-medium">
+      現在時間
+     </div>
+     <div class="text-2xl font-bold text-textMain mb-3" id="clock-date-text"></div>
+    </div>
+   </section><!-- Subject Editor Modal -->
+   <div id="subject-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(0,0,0,0.7)">
+    <div class="bg-surface rounded-2xl p-6 w-full max-w-lg max-h-[80%] overflow-auto border border-white/10">
+     <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">自訂科目</h3><button onclick="closeSubjectEditor()" class="text-textMain/40 hover:text-textMain"><i data-lucide="x" class="w-5 h-5"></i></button>
+     </div>
+     <div id="subject-editor-list" class="space-y-3"></div>
+     <div class="flex gap-2 mt-4"><button onclick="addSubject()" class="flex-1 bg-accent/20 text-accent py-2 rounded-xl hover:bg-accent/30 transition font-medium text-sm flex items-center justify-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>新增科目</button> <button onclick="saveSubjects()" class="flex-1 bg-accent text-white py-2 rounded-xl hover:bg-accentSoft transition font-medium text-sm">儲存</button>
+     </div>
+    </div>
+   </div><!-- Rules Editor Modal -->
+   <div id="rules-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(0,0,0,0.7)">
+    <div class="bg-surface rounded-2xl p-6 w-full max-w-lg max-h-[80%] overflow-auto border border-white/10">
+     <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">編輯考試規則</h3><button onclick="closeRulesEditor()" class="text-textMain/40 hover:text-textMain"><i data-lucide="x" class="w-5 h-5"></i></button>
+     </div>
+     <div id="rules-editor-list" class="space-y-3"></div>
+     <div class="flex gap-2 mt-4"><button onclick="addRule()" class="flex-1 bg-accent/20 text-accent py-2 rounded-xl hover:bg-accent/30 transition font-medium text-sm flex items-center justify-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i>新增規則</button> <button onclick="saveRules()" class="flex-1 bg-accent text-white py-2 rounded-xl hover:bg-accentSoft transition font-medium text-sm">儲存</button>
+     </div>
+    </div>
+   </div><!-- Attendance Editor Modal -->
+   <div id="attendance-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(0,0,0,0.7)">
+    <div class="bg-surface rounded-2xl p-6 w-full max-w-lg border border-white/10">
+     <div class="flex justify-between items-center mb-4">
+      <h3 class="font-bold text-lg">編輯出席狀況</h3><button onclick="closeAttendanceEditor()" class="text-textMain/40 hover:text-textMain"><i data-lucide="x" class="w-5 h-5"></i></button>
+     </div>
+     <div id="attendance-editor-list" class="space-y-4"></div>
+     <div class="flex gap-2 mt-4"><button onclick="saveAttendance()" class="flex-1 bg-accent text-white py-2 rounded-xl hover:bg-accentSoft transition font-medium text-sm">儲存</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const subjectIcons = {
+      '國文': { emoji: '📖', color: '#ef4444' },
+      '數學': { emoji: '📐', color: '#f59e0b' },
+      '英文': { emoji: '🔤', color: '#3b82f6' },
+      '自然': { emoji: '🔬', color: '#10b981' },
+      '社會': { emoji: '🌍', color: '#8b5cf6' },
+      '歷史': { emoji: '📜', color: '#d97706' },
+      '地理': { emoji: '🗺️', color: '#06b6d4' },
+      '公民': { emoji: '⚖️', color: '#ec4899' },
+      '生物': { emoji: '🧬', color: '#22c55e' },
+      '理化': { emoji: '⚗️', color: '#14b8a6' },
+      '地科': { emoji: '🌋', color: '#a855f7' },
+    };
+
+    function getIcon(name) {
+      if (subjectIcons[name]) return subjectIcons[name];
+      return { emoji: '📝', color: '#6366f1' };
+    }
+
+    let subjects = [
+      { name: '國文', time: '8:20 - 9:30', progress: 0 },
+      { name: '數學', time: '9:50 - 10:50', progress: 0 },
+      { name: '英文', time: '11:10 - 12:10', progress: 0 },
+      { name: '自然', time: '13:20 - 14:20', progress: 0 },
+      { name: '社會', time: '14:40 - 15:40', progress: 0 },
+    ];
+
+    let editSubjects = [];
+
+    const defaultConfig = {
+      class_name: '706',
+      exam_name: '第一次段考',
+      title_prefix: '儀表板',
+      rule_1: '考試開始後不得離場',
+      rule_2: '手機關機放書包',
+      rule_3: '桌面僅留文具',
+      rule_4: '不得交頭接耳',
+      rule_5: '提早交卷需安靜',
+      total_students: '30',
+      present_students: '28',
+      other_room: '5, 12',
+      background_color: '#f8f9fa',
+      surface_color: '#ffffff',
+      text_color: '#1f2937',
+      primary_color: '#3b82f6',
+      secondary_color: '#2563eb',
+      font_family: 'Noto Sans TC',
+      font_size: 16,
+    };
+
+    function renderSchedule() {
+      const list = document.getElementById('schedule-list');
+      list.innerHTML = '';
+      const now = new Date();
+
+      subjects.forEach((s) => {
+        const icon = getIcon(s.name);
+        const parts = s.time.split('-').map(t => t.trim());
+        let progress = s.progress;
+
+        if (parts.length === 2) {
+          const [sh, sm] = parts[0].split(':').map(Number);
+          const [eh, em] = parts[1].split(':').map(Number);
+          const start = sh * 60 + sm;
+          const end = eh * 60 + em;
+          const cur = now.getHours() * 60 + now.getMinutes();
+
+          if (cur >= end) progress = 100;
+          else if (cur > start) progress = Math.round(((cur - start) / (end - start)) * 100);
+          else progress = 0;
+        }
+
+        const isActive = progress > 0 && progress < 100;
+        const row = document.createElement('div');
+        row.className = 'subject-row flex items-center gap-4 rounded-xl p-4 ' + (isActive ? 'bg-accent/10 border border-accent/30' : 'border border-gray-100');
+
+        row.innerHTML = `
+          <div class="subject-icon" style="background:${icon.color}20; color:${icon.color}">
+            ${icon.emoji}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-semibold text-lg text-textMain">${s.name}</span>
+            </div>
+            <div class="text-xl font-bold text-textMain/70 clock-digit mb-2">${s.time}</div>
+            <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden">
+              <div class="progress-bar h-full rounded-full ${progress >= 100 ? 'bg-emerald-500' : 'bg-accent'}" style="width:${progress}%"></div>
+            </div>
+            <div class="text-right text-xs mt-1 ${progress >= 100 ? 'text-emerald-500' : 'text-textMain/40'} font-medium">
+              ${progress >= 100 ? '已結束' : progress > 0 ? '考試中 ' + progress + '%' : '尚未開始'}
+            </div>
+          </div>
+        `;
+
+        list.appendChild(row);
+      });
+    }
+
+    function renderRules(config) {
+      const list = document.getElementById('rules-list');
+      list.innerHTML = '';
+      const rules = [config.rule_1, config.rule_2, config.rule_3, config.rule_4, config.rule_5].filter(r => r && r.trim());
+
+      rules.forEach(r => {
+        const li = document.createElement('li');
+        li.textContent = r;
+        li.className = 'leading-relaxed';
+        list.appendChild(li);
+      });
+    }
+
+    function renderAttendance(config) {
+      const total = parseInt(config.total_students) || 0;
+      const present = parseInt(config.present_students) || 0;
+      const absent = total - present;
+
+      document.getElementById('att-total').textContent = total;
+      document.getElementById('att-present').textContent = present;
+      document.getElementById('att-absent').textContent = absent < 0 ? 0 : absent;
+
+      const other = config.other_room || '';
+      const section = document.getElementById('other-room-section');
+
+      if (other.trim()) {
+        section.style.display = '';
+        document.getElementById('other-room-display').textContent = '座號：' + other;
+      } else {
+        section.style.display = 'none';
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      const s = now.getSeconds();
+
+      document.getElementById('clock-h').textContent = String(h).padStart(2, '0');
+      document.getElementById('clock-m').textContent = String(m).padStart(2, '0');
+      document.getElementById('clock-s').textContent = String(s).padStart(2, '0');
+
+      const days = ['日', '一', '二', '三', '四', '五', '六'];
+      const dateStr = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 星期${days[now.getDay()]}`;
+
+      document.getElementById('clock-date-text').textContent = dateStr;
+      document.getElementById('date-display').textContent = dateStr;
+    }
+
+    function openSubjectEditor() {
+      editSubjects = subjects.map(s => ({...s}));
+      renderEditorList();
+      const modal = document.getElementById('subject-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      lucide.createIcons();
+    }
+
+    function closeSubjectEditor() {
+      const modal = document.getElementById('subject-modal');
+      modal.classList.add('hidden');
+      modal.style.display = '';
+    }
+
+    function renderEditorList() {
+      const list = document.getElementById('subject-editor-list');
+      list.innerHTML = '';
+
+      editSubjects.forEach((s, i) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center gap-2 bg-bg rounded-xl p-3 border border-gray-200';
+
+        div.innerHTML = `
+          <input value="${s.name}" onchange="editSubjects[${i}].name=this.value" class="bg-white border border-gray-300 rounded-lg px-2 py-1.5 text-sm w-24 text-textMain focus:border-accent outline-none" placeholder="科目">
+          <input value="${s.time}" onchange="editSubjects[${i}].time=this.value" class="bg-white border border-gray-300 rounded-lg px-2 py-1.5 text-sm flex-1 text-textMain focus:border-accent outline-none clock-digit" placeholder="8:20 - 9:30">
+          <button onclick="editSubjects.splice(${i},1);renderEditorList()" class="text-rose-500 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        `;
+
+        list.appendChild(div);
+      });
+
+      lucide.createIcons();
+    }
+
+    function addSubject() {
+      editSubjects.push({ name: '', time: '', progress: 0 });
+      renderEditorList();
+    }
+
+    function saveSubjects() {
+      subjects = editSubjects.filter(s => s.name.trim()).map(s => ({...s}));
+      renderSchedule();
+      closeSubjectEditor();
+    }
+
+    function openTitleEditor() {
+      const config = window.elementSdk.config;
+      document.getElementById('title-class').value = config.class_name || defaultConfig.class_name;
+      document.getElementById('title-exam').value = config.exam_name || defaultConfig.exam_name;
+      document.getElementById('title-prefix').value = config.title_prefix || defaultConfig.title_prefix;
+
+      const modal = document.getElementById('title-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    }
+
+    function closeTitleEditor() {
+      const modal = document.getElementById('title-modal');
+      modal.classList.add('hidden');
+      modal.style.display = '';
+    }
+
+    function saveTitle() {
+      const updates = {
+        class_name: document.getElementById('title-class').value,
+        exam_name: document.getElementById('title-exam').value,
+        title_prefix: document.getElementById('title-prefix').value,
+      };
+
+      window.elementSdk.setConfig(updates);
+      closeTitleEditor();
+    }
+
+    let editRules = [];
+
+    function openRulesEditor() {
+      const config = window.elementSdk.config;
+      editRules = [];
+
+      for (let i = 1; i <= 5; i++) {
+        const key = `rule_${i}`;
+        const value = config[key] || defaultConfig[key];
+        if (value && value.trim()) {
+          editRules.push({ id: i, value });
+        }
+      }
+
+      renderRulesEditorList();
+      const modal = document.getElementById('rules-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      lucide.createIcons();
+    }
+
+    function renderRulesEditorList() {
+      const list = document.getElementById('rules-editor-list');
+      list.innerHTML = '';
+
+      editRules.forEach((rule, idx) => {
+        const div = document.createElement('div');
+        div.className = 'bg-bg rounded-xl p-3 border border-gray-200';
+
+        div.innerHTML = `
+          <div class="flex items-start gap-2">
+            <span class="text-xs font-bold text-accent/50 mt-2.5 w-5">規則${idx + 1}</span>
+            <textarea data-rule-idx="${idx}" class="bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm flex-1 text-textMain focus:border-accent outline-none resize-none" style="min-height:60px" placeholder="輸入規則內容">${rule.value}</textarea>
+            <button onclick="deleteRuleByIdx(${idx})" class="text-rose-500 hover:text-rose-600 p-1 mt-2.5 flex-shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        `;
+
+        list.appendChild(div);
+      });
+
+      lucide.createIcons();
+    }
+
+    function deleteRuleByIdx(idx) {
+      editRules.splice(idx, 1);
+      renderRulesEditorList();
+    }
+
+    function addRule() {
+      editRules.push({ id: editRules.length + 1, value: '' });
+      renderRulesEditorList();
+    }
+
+    function closeRulesEditor() {
+      const modal = document.getElementById('rules-modal');
+      modal.classList.add('hidden');
+      modal.style.display = '';
+    }
+
+    function saveRules() {
+      const updates = {};
+
+      editRules.forEach((rule, idx) => {
+        const key = `rule_${idx + 1}`;
+        const textarea = document.querySelector(`textarea[data-rule-idx="${idx}"]`);
+        updates[key] = textarea ? textarea.value : rule.value;
+      });
+
+      // Clear remaining rules
+      for (let i = editRules.length + 1; i <= 5; i++) {
+        updates[`rule_${i}`] = '';
+      }
+
+      window.elementSdk.setConfig(updates);
+      closeRulesEditor();
+    }
+
+    function openAttendanceEditor() {
+      const config = window.elementSdk.config;
+      const list = document.getElementById('attendance-editor-list');
+
+      list.innerHTML = `
+        <div class="bg-bg rounded-xl p-4 border border-gray-200">
+          <label class="block text-sm font-medium text-textMain/80 mb-2">應到人數</label>
+          <input id="total-input" type="number" value="${config.total_students || defaultConfig.total_students}" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-lg font-bold text-textMain focus:border-accent outline-none">
+        </div>
+        <div class="bg-bg rounded-xl p-4 border border-gray-200">
+          <label class="block text-sm font-medium text-textMain/80 mb-2">實到人數</label>
+          <input id="present-input" type="number" value="${config.present_students || defaultConfig.present_students}" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-lg font-bold text-textMain focus:border-accent outline-none">
+        </div>
+        <div class="bg-bg rounded-xl p-4 border border-gray-200">
+          <label class="block text-sm font-medium text-textMain/80 mb-2">另闢考場（座號）</label>
+          <input id="other-room-input" type="text" value="${config.other_room || defaultConfig.other_room}" placeholder="e.g. 5, 12" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-textMain focus:border-accent outline-none">
+        </div>
+      `;
+
+      const modal = document.getElementById('attendance-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+    }
+
+    function closeAttendanceEditor() {
+      const modal = document.getElementById('attendance-modal');
+      modal.classList.add('hidden');
+      modal.style.display = '';
+    }
+
+    function saveAttendance() {
+      const updates = {
+        total_students: document.getElementById('total-input').value,
+        present_students: document.getElementById('present-input').value,
+        other_room: document.getElementById('other-room-input').value,
+      };
+
+      window.elementSdk.setConfig(updates);
+      closeAttendanceEditor();
+    }
+
+    function applyConfig(config) {
+      document.getElementById('main-title').textContent = `${config.class_name || defaultConfig.class_name} ${config.exam_name || defaultConfig.exam_name} ${config.title_prefix || defaultConfig.title_prefix}`;
+      renderRules(config);
+      renderAttendance(config);
+
+      const bg = config.background_color || defaultConfig.background_color;
+      const surface = config.surface_color || defaultConfig.surface_color;
+      const text = config.text_color || defaultConfig.text_color;
+      const primary = config.primary_color || defaultConfig.primary_color;
+
+      document.documentElement.style.setProperty('--bg', bg);
+      document.querySelector('.app-wrapper').style.background = bg;
+      document.querySelectorAll('.bg-surface, section.bg-surface').forEach(el => el.style.background = surface);
+      document.querySelector('.app-wrapper').style.color = text;
+      document.getElementById('clock-h').style.color = primary;
+
+      const font = config.font_family || defaultConfig.font_family;
+      document.body.style.fontFamily = `${font}, Noto Sans TC, sans-serif`;
+
+      const baseSize = config.font_size || defaultConfig.font_size;
+      document.getElementById('main-title').style.fontSize = `${baseSize * 1.875}px`;
+      document.querySelectorAll('#rules-list li').forEach(el => el.style.fontSize = `${baseSize * 1}px`);
+      document.querySelectorAll('.font-bold.text-xl').forEach(el => el.style.fontSize = `${baseSize * 1.3125}px`);
+    }
+
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        applyConfig(config);
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (v) => {
+              config.background_color = v;
+              window.elementSdk.setConfig({ background_color: v });
+            }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (v) => {
+              config.surface_color = v;
+              window.elementSdk.setConfig({ surface_color: v });
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (v) => {
+              config.text_color = v;
+              window.elementSdk.setConfig({ text_color: v });
+            }
+          },
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (v) => {
+              config.primary_color = v;
+              window.elementSdk.setConfig({ primary_color: v });
+            }
+          },
+          {
+            get: () => config.secondary_color || defaultConfig.secondary_color,
+            set: (v) => {
+              config.secondary_color = v;
+              window.elementSdk.setConfig({ secondary_color: v });
+            }
+          },
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (v) => {
+            config.font_family = v;
+            window.elementSdk.setConfig({ font_family: v });
+          }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (v) => {
+            config.font_size = v;
+            window.elementSdk.setConfig({ font_size: v });
+          }
+        },
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['class_name', config.class_name || defaultConfig.class_name],
+        ['exam_name', config.exam_name || defaultConfig.exam_name],
+        ['title_prefix', config.title_prefix || defaultConfig.title_prefix],
+        ['rule_1', config.rule_1 || defaultConfig.rule_1],
+        ['rule_2', config.rule_2 || defaultConfig.rule_2],
+        ['rule_3', config.rule_3 || defaultConfig.rule_3],
+        ['rule_4', config.rule_4 || defaultConfig.rule_4],
+        ['rule_5', config.rule_5 || defaultConfig.rule_5],
+        ['total_students', config.total_students || defaultConfig.total_students],
+        ['present_students', config.present_students || defaultConfig.present_students],
+        ['other_room', config.other_room || defaultConfig.other_room],
+      ]),
+    });
+
+    renderSchedule();
+    applyConfig(defaultConfig);
+    updateClock();
+    setInterval(updateClock, 1000);
+    setInterval(renderSchedule, 30000);
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ef3d48623398f09',t:'MTc3NjY4NDc2NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
